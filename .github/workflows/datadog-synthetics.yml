@@ -8,7 +8,7 @@
 
 # To get started:
 
-# 1. Add your Datadog API (DD_API_KEY) and Application Key (DD_APP_KEY) as secrets to your GitHub repository. For more information, see: https://docs.datadoghq.com/account_management/api-app-keys/.
+# 1. Add your Datadog API (DD_API_KEY) and Application Key (DD_APP_KEY) as secrets to your GitHub repository. For more information, see https://docs.datadoghq.com/account_management/api-app-keys/.
 # 2. Start using the action within your workflow
 
 name: Run Datadog Synthetic tests
@@ -22,6 +22,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Map secrets to env vars so the step-level `if` below can check for their presence
+      # (the secrets context is not allowed in step-level if conditionals)
+      DD_API_KEY: ${{ secrets.DD_API_KEY }}
+      DD_APP_KEY: ${{ secrets.DD_APP_KEY }}
 
     steps:
     - uses: actions/checkout@v4
@@ -29,12 +34,10 @@ jobs:
     # Run Synthetic tests within your GitHub workflow.
     # For additional configuration options visit the action within the marketplace: https://github.com/marketplace/actions/datadog-synthetics-ci
     - name: Run Datadog Synthetic tests
-      uses: DataDog/synthetics-ci-github-action@87b505388a22005bb8013481e3f73a367b9a53eb # v1.4.0
       # Skip gracefully when Datadog keys are not configured, instead of failing the build
-      if: ${{ secrets.DD_API_KEY != '' && secrets.DD_APP_KEY != '' }}
+      if: ${{ env.DD_API_KEY != '' && env.DD_APP_KEY != '' }}
+      uses: DataDog/synthetics-ci-github-action@87b505388a22005bb8013481e3f73a367b9a53eb # v1.4.0
       with:
-        api_key: ${{secrets.DD_API_KEY}}
-        app_key: ${{secrets.DD_APP_KEY}}
+        api_key: ${{ secrets.DD_API_KEY }}
+        app_key: ${{ secrets.DD_APP_KEY }}
         test_search_query: 'tag:e2e-tests' #Modify this tag to suit your tagging strategy
-
-
